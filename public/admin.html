@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — PulseMarket</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    main { max-width: 960px; margin: 0 auto; padding: 2.5rem 2rem 5rem; position: relative; z-index: 1; }
+
+    .admin-grid { display: grid; gap: 1.5rem; }
+
+    .admin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .admin-card.is-locked { border-color: rgba(255,159,71,0.35); }
+    .admin-card.is-closed { border-color: rgba(255,71,71,0.15); opacity: 0.9; }
+
+    .admin-card-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .admin-card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700; font-size: 1rem; letter-spacing: -0.02em;
+    }
+
+    .admin-card-body { padding: 1.5rem; }
+
+    /* Stats row */
+    .stats-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .stat-chip {
+      font-family: 'DM Mono', monospace; font-size: 0.7rem;
+      padding: 0.28rem 0.7rem; border-radius: 6px;
+      background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .stat-chip .val { color: var(--text); font-weight: 500; margin-left: 0.25rem; }
+    .stat-chip .yes-val { color: var(--yes); font-weight: 500; margin-left: 0.25rem; }
+    .stat-chip .no-val  { color: var(--no);  font-weight: 500; margin-left: 0.25rem; }
+
+    /* Admin controls */
+    .admin-controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .admin-controls .form-group { margin: 0; flex: 1; min-width: 160px; }
+
+    .declare-btn {
+      padding: 0.72rem 1.4rem;
+      background: var(--accent); color: #0a0b0e;
+      border: none; border-radius: var(--radius);
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; transition: background 0.18s; white-space: nowrap;
+    }
+    .declare-btn:hover:not(:disabled) { background: #d4eb3a; }
+    .declare-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .lock-btn {
+      padding: 0.72rem 1.2rem;
+      background: transparent; color: var(--locked);
+      border: 1px solid rgba(255,159,71,0.4); border-radius: var(--radius);
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; transition: all 0.18s; white-space: nowrap;
+    }
+    .lock-btn:hover:not(:disabled) { background: rgba(255,159,71,0.1); border-color: var(--locked); }
+    .lock-btn.unlock { color: var(--yes); border-color: rgba(71,255,138,0.3); }
+    .lock-btn.unlock:hover { background: rgba(71,255,138,0.08); border-color: var(--yes); }
+    .lock-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .lock-status-bar {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.65rem 0.9rem;
+      background: rgba(255,159,71,0.06); border: 1px solid rgba(255,159,71,0.2);
+      border-radius: var(--radius); font-size: 0.8rem; color: var(--locked); margin-bottom: 1rem;
+    }
+
+    /* Reset zone */
+    .reset-zone {
+      margin-top: 3rem; padding: 1.5rem;
+      background: rgba(255,71,71,0.04); border: 1px solid rgba(255,71,71,0.15);
+      border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .reset-info h4 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem; }
+    .reset-info p  { font-size: 0.8rem; color: var(--text-muted); }
+    .btn-danger {
+      padding: 0.65rem 1.25rem; background: transparent; color: var(--no);
+      border: 1px solid rgba(255,71,71,0.4); border-radius: var(--radius);
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.82rem;
+      cursor: pointer; transition: all 0.18s; white-space: nowrap;
+    }
+    .btn-danger:hover { background: rgba(255,71,71,0.1); border-color: var(--no); }
+
+    .resolved-meta {
+      font-family: 'DM Mono', monospace; font-size: 0.7rem;
+      color: var(--text-muted); margin-bottom: 1rem;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-dot" style="background:var(--accent3);"></div>
+        PULSEMARKET ADMIN
+      </div>
+      <a href="/" style="font-size:0.78rem;color:var(--text-muted);text-decoration:none;">← Back to Portal</a>
+    </div>
+  </header>
+
+  <main>
+    <div style="margin-bottom:2rem;">
+      <div class="section-label">Administrator</div>
+      <h1 class="section-title" style="margin-bottom:0;">Manage <em>Events</em></h1>
+    </div>
+
+    <div id="admin-container">
+      <div class="loading-state"><div class="spinner"></div><br>Loading…</div>
+    </div>
+
+    <div class="reset-zone">
+      <div class="reset-info">
+        <h4>⚠ System Reset</h4>
+        <p>Deletes all predictions and winners, re-opens all markets, resets all streaks.</p>
+      </div>
+      <button class="btn-danger" id="reset-btn">Reset System</button>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script>
+    function toast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    async function loadAdmin() {
+      const container = document.getElementById('admin-container');
+      try {
+        const markets = await fetch('/api/admin/markets').then(r => r.json());
+        container.innerHTML = '';
+        const grid = document.createElement('div');
+        grid.className = 'admin-grid';
+        for (const market of markets) {
+          grid.appendChild(await buildAdminCard(market));
+        }
+        container.appendChild(grid);
+      } catch (e) {
+        container.innerHTML = `<div class="loading-state" style="color:var(--no);">Failed to load. Is the server running?</div>`;
+      }
+    }
+
+    async function buildAdminCard(market) {
+      const isOpen   = market.status === 'OPEN';
+      const isLocked = market.status === 'LOCKED';
+      const isClosed = market.status === 'CLOSED';
+
+      const card = document.createElement('div');
+      card.className = `admin-card${isLocked ? ' is-locked' : ''}${isClosed ? ' is-closed' : ''}`;
+
+      // ── Prediction stats
+      let statsHTML = '';
+      try {
+        const preds = await fetch(`/api/markets/${market.id}/predictions`).then(r => r.json());
+        const yes   = preds.filter(p => p.vote === 'YES').length;
+        const no    = preds.filter(p => p.vote === 'NO').length;
+        statsHTML = `
+          <div class="stats-row">
+            <div class="stat-chip">Participants <span class="val">${preds.length}</span></div>
+            <div class="stat-chip">YES <span class="yes-val">${yes}</span></div>
+            <div class="stat-chip">NO <span class="no-val">${no}</span></div>
+          </div>`;
+      } catch(e) {}
+
+      // ── Winners (resolved markets only) — name + department, no rewards
+      let winnersHTML = '';
+      if (isClosed) {
+        try {
+          const winners = await fetch(`/api/admin/winners/${market.id}`).then(r => r.json());
+          if (winners.length === 0) {
+            winnersHTML = `<div class="no-winners-msg">No winners for this result.</div>`;
+          } else {
+            const rows = winners.map(w => `
+              <div class="winner-row-clean">
+                <span class="winner-name">${w.name}</span>
+                <span class="winner-dept">${w.department}</span>
+              </div>`).join('');
+            winnersHTML = `
+              <div class="winners-list-clean">
+                <div class="winners-list-title">Winners</div>
+                ${rows}
+              </div>`;
+          }
+        } catch(e) {}
+      }
+
+      // ── Status badge
+      let badgeHTML = '';
+      if (isOpen)   badgeHTML = `<span class="status-badge status-open">OPEN</span>`;
+      if (isLocked) badgeHTML = `<span class="status-badge status-locked">🔒 LOCKED</span>`;
+      if (isClosed) badgeHTML = `<span class="status-badge status-closed">RESOLVED — ${market.declared_result}</span>`;
+
+      // ── Controls (open or locked markets only)
+      let controlsHTML = '';
+      if (!isClosed) {
+        const lockLabel = isLocked ? '🔓 Unlock Predictions' : '🔒 Lock Predictions';
+        const lockCls   = isLocked ? 'unlock' : '';
+        controlsHTML = `
+          ${isLocked ? `<div class="lock-status-bar">🔒 Opinions are disabled. Employees cannot submit or change predictions.</div>` : ''}
+          <div class="admin-controls">
+            <div class="form-group">
+              <label>Declare Result</label>
+              <select id="result-${market.id}">
+                <option value="">Choose outcome…</option>
+                <option value="YES WON">YES WON</option>
+                <option value="NO WON">NO WON</option>
+                <option value="TIE">TIE</option>
+              </select>
+            </div>
+            <button class="declare-btn" onclick="declareResult(${market.id})">Declare &amp; Resolve</button>
+            <button class="lock-btn ${lockCls}" onclick="toggleLock(${market.id})">${lockLabel}</button>
+          </div>`;
+      } else {
+        // Resolved: show result metadata + clean winners list
+        controlsHTML = `
+          <div class="resolved-meta">Result: ${market.declared_result}</div>
+          ${winnersHTML}`;
+      }
+
+      card.innerHTML = `
+        <div class="admin-card-header">
+          <div>
+            <div class="section-label">${market.category}</div>
+            <div class="admin-card-title">${market.question}</div>
+          </div>
+          ${badgeHTML}
+        </div>
+        <div class="admin-card-body">
+          ${statsHTML}
+          ${controlsHTML}
+        </div>
+      `;
+
+      return card;
+    }
+
+    async function toggleLock(marketId) {
+      try {
+        const res = await fetch('/api/admin/lock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ market_id: marketId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        toast(data.message, 'success');
+        loadAdmin();
+      } catch (err) {
+        toast(err.message || 'Failed to toggle lock.', 'error');
+      }
+    }
+
+    async function declareResult(marketId) {
+      const select = document.getElementById(`result-${marketId}`);
+      const result = select?.value;
+      if (!result) { toast('Please select a result.', 'error'); return; }
+
+      try {
+        const res = await fetch('/api/admin/declare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ market_id: marketId, result })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        toast(`Declared: ${result} ✓`, 'success');
+        loadAdmin();
+      } catch (err) {
+        toast(err.message || 'Failed to declare result.', 'error');
+      }
+    }
+
+    document.getElementById('reset-btn').addEventListener('click', async () => {
+      if (!confirm('Reset all predictions, reopen all markets, and clear all streaks?')) return;
+      try {
+        const res  = await fetch('/reset');
+        const data = await res.json();
+        toast(data.message, 'success');
+        loadAdmin();
+      } catch (e) {
+        toast('Reset failed.', 'error');
+      }
+    });
+
+    loadAdmin();
+  </script>
+</body>
+</html>

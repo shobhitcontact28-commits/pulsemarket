@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insights — PulseMarket</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ── DASHBOARD LAYOUT ── */
+    .dash-main {
+      max-width: 1280px; margin: 0 auto;
+      padding: 2.5rem 2rem 6rem;
+      position: relative; z-index: 1;
+    }
+
+    /* Page header */
+    .dash-header-row {
+      display: flex; align-items: flex-end;
+      justify-content: space-between; gap: 1.5rem;
+      flex-wrap: wrap; margin-bottom: 0.75rem;
+    }
+    .dash-page-title {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: clamp(1.8rem,4vw,2.6rem); letter-spacing: -0.04em; line-height: 1.1;
+    }
+    .dash-page-title em { font-style: normal; color: var(--accent2); }
+
+    /* Controls */
+    .dash-controls { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+
+    .ctrl-select {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 0.55rem 1rem; border-radius: var(--radius);
+      font-family: 'DM Mono', monospace; font-size: 0.78rem; letter-spacing: 0.03em;
+      outline: none; cursor: pointer; transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    .ctrl-select:focus { border-color: var(--accent2); }
+
+    .refresh-btn {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.55rem 0.9rem; background: transparent;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text-muted); font-family: 'DM Mono', monospace;
+      font-size: 0.72rem; letter-spacing: 0.06em; cursor: pointer; transition: all 0.18s;
+    }
+    .refresh-btn:hover { border-color: var(--text-muted); color: var(--text); }
+    .refresh-btn.spinning .ri { animation: spin 0.7s linear infinite; display: inline-block; }
+
+    .last-updated { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: var(--text-dim); letter-spacing: 0.08em; margin-bottom: 1.75rem; }
+
+    /* Widget grid */
+    .dash-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    .dash-grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.25rem; margin-bottom: 1.25rem; }
+    .dash-row    { margin-bottom: 1.25rem; }
+
+    /* Widget */
+    .widget {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1.5rem;
+      position: relative; overflow: hidden;
+    }
+    .widget-bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .bar-blue   { background: linear-gradient(90deg, var(--accent2), #4770ff); }
+    .bar-green  { background: linear-gradient(90deg, var(--yes), #47c4ff); }
+    .bar-yellow { background: linear-gradient(90deg, var(--accent), #ffb347); }
+    .bar-gold   { background: linear-gradient(90deg, var(--gold), var(--accent3)); }
+    .bar-mixed  { background: linear-gradient(90deg, var(--accent), var(--accent2), var(--yes)); }
+
+    .widget-label { font-family: 'DM Mono', monospace; font-size: 0.63rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.3rem; }
+    .widget-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+
+    /* KPI */
+    .kpi-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.8rem; letter-spacing: -0.05em; line-height: 1; margin-bottom: 0.25rem; }
+    .kpi-sub   { font-size: 0.78rem; color: var(--text-muted); }
+    .c-blue   { color: var(--accent2); }
+    .c-yellow { color: var(--accent); }
+    .c-green  { color: var(--yes); }
+
+    .dept-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+    .dept-pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 0.25rem 0.65rem; font-size: 0.75rem;
+    }
+    .dept-pill-n { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--accent); }
+
+    /* ── SECTION 1: EVENT SELECTOR & MARKET PROBABILITY ── */
+    .prob-wrap { display: flex; align-items: center; gap: 2rem; flex-wrap: wrap; }
+
+    .donut-svg { flex-shrink: 0; }
+
+    .prob-legend { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; }
+
+    .prob-item { display: flex; align-items: center; gap: 0.75rem; }
+    .prob-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .prob-name { font-size: 0.82rem; font-weight: 500; flex: 1; }
+    .prob-pct  { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; }
+
+    .prob-divider { border: none; border-top: 1px solid var(--border); margin: 0.5rem 0; }
+
+    .prob-total { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--text-dim); }
+
+    /* ── SECTION 2: DEPT BREAKDOWN ── */
+    .hbar-row { margin-bottom: 0.9rem; }
+    .hbar-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; font-size: 0.8rem; }
+    .hbar-name  { font-weight: 500; }
+    .hbar-count { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text-muted); }
+    .hbar-track { height: 5px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+    .hbar-fill  { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+
+    /* ── SECTION 3: SENTIMENT TIMELINE ── */
+    .timeline-delta {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.4rem 0.85rem; border-radius: 999px;
+      font-family: 'DM Mono', monospace; font-size: 0.78rem; margin-bottom: 1.25rem;
+    }
+    .td-up   { background: rgba(71,255,138,0.1); color: var(--yes); border: 1px solid rgba(71,255,138,0.2); }
+    .td-down { background: rgba(255,71,71,0.1);  color: var(--no);  border: 1px solid rgba(255,71,71,0.2); }
+    .td-flat { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .tl-item {
+      display: grid; grid-template-columns: 80px 1fr 130px;
+      align-items: center; gap: 1rem;
+      padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+    }
+    .tl-item:last-child { border-bottom: none; }
+    .tl-time   { font-family: 'DM Mono', monospace; font-size: 0.67rem; color: var(--text-dim); }
+    .tl-market { font-size: 0.8rem; color: var(--text-muted); }
+    .tl-bar-wrap { display: flex; align-items: center; gap: 0.5rem; }
+    .tl-pct      { font-family: 'DM Mono', monospace; font-size: 0.72rem; width: 36px; text-align: right; flex-shrink: 0; color: var(--yes); }
+    .tl-mini-track { flex: 1; height: 4px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+    .tl-mini-fill  { height: 100%; border-radius: 999px; background: var(--yes); }
+
+    /* ── SECTION 4: PARTICIPATION ── */
+    .participation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+
+    /* ── SECTION 5: TOP FORECASTERS ── */
+    .forecaster-controls { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .forecaster-controls .ctrl-select { font-size: 0.75rem; padding: 0.4rem 0.75rem; }
+
+    .forecaster-list { display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .forecaster-row {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .forecaster-rank {
+      font-family: 'DM Mono', monospace; font-size: 0.75rem;
+      color: var(--text-dim); width: 20px; text-align: center; flex-shrink: 0;
+    }
+    .forecaster-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .avatar-gold   { background: rgba(255,214,71,0.12); color: var(--gold); border: 1px solid rgba(255,214,71,0.25); }
+    .avatar-master { background: rgba(71,196,255,0.12); color: var(--accent2); border: 1px solid rgba(71,196,255,0.25); }
+
+    .forecaster-info { flex: 1; }
+    .forecaster-name { font-weight: 500; font-size: 0.88rem; }
+    .forecaster-dept { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--text-muted); margin-top: 0.1rem; }
+
+    .forecaster-badge {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem;
+    }
+    .badge-pill {
+      font-family: 'DM Mono', monospace; font-size: 0.65rem;
+      padding: 0.15rem 0.55rem; border-radius: 999px; letter-spacing: 0.04em;
+    }
+    .badge-pill.gold   { background: rgba(255,214,71,0.1); color: var(--gold); border: 1px solid rgba(255,214,71,0.25); }
+    .badge-pill.master { background: rgba(71,196,255,0.1); color: var(--accent2); border: 1px solid rgba(71,196,255,0.25); }
+    .streak-count { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--text-muted); }
+
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--text-dim); font-family: 'DM Mono', monospace; font-size: 0.78rem; letter-spacing: 0.05em; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .dash-grid-2 { grid-template-columns: 1fr; }
+      .dash-grid-3 { grid-template-columns: 1fr 1fr; }
+      .participation-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .dash-grid-3 { grid-template-columns: 1fr; }
+      .dash-main   { padding: 1.5rem 1rem 4rem; }
+      .tl-item     { grid-template-columns: 70px 1fr; }
+      .tl-bar-wrap { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-dot" style="background:var(--accent2);"></div>
+        PULSEMARKET
+      </div>
+      <div class="header-right">
+        <a href="/" class="insights-btn" style="color:var(--text-muted);border-color:var(--border);background:transparent;">← Back to Portal</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="dash-main">
+
+    <!-- PAGE HEADER + CONTROLS -->
+    <div class="dash-header-row">
+      <div>
+        <div class="section-label">Leadership Analytics</div>
+        <h1 class="dash-page-title">Prediction <em>Insights</em></h1>
+      </div>
+      <div class="dash-controls">
+        <!-- Section 1: Event selector -->
+        <select class="ctrl-select" id="event-selector">
+          <option value="all">All Events</option>
+        </select>
+        <!-- Section 2: Dept filter -->
+        <select class="ctrl-select" id="dept-filter">
+          <option value="all">All Departments</option>
+          <option value="Sales">Sales</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Product">Product</option>
+          <option value="HR">HR</option>
+        </select>
+        <button class="refresh-btn" id="refresh-btn"><span class="ri">↻</span> Refresh</button>
+      </div>
+    </div>
+    <div class="last-updated" id="last-updated">—</div>
+
+    <!-- SECTION 3 & 4: Market Probability + Dept Breakdown -->
+    <div class="dash-grid-2">
+      <div class="widget">
+        <div class="widget-bar bar-mixed"></div>
+        <div class="widget-label">Section 1 · Market Probability</div>
+        <div class="widget-title" id="prob-title">YES vs NO Probability</div>
+        <div id="prob-content"><div class="empty-state">Loading…</div></div>
+      </div>
+
+      <div class="widget">
+        <div class="widget-bar bar-blue"></div>
+        <div class="widget-label">Section 2 · Department Filter</div>
+        <div class="widget-title">Votes by Department</div>
+        <div id="dept-breakdown"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: PARTICIPATION METRICS -->
+    <div class="dash-grid-3">
+      <div class="widget">
+        <div class="widget-bar bar-blue"></div>
+        <div class="widget-label">Section 4 · Participation</div>
+        <div class="kpi-value c-blue" id="kpi-users">—</div>
+        <div class="kpi-sub">Total participants</div>
+      </div>
+      <div class="widget">
+        <div class="widget-bar bar-yellow"></div>
+        <div class="widget-label">Total Votes</div>
+        <div class="kpi-value c-yellow" id="kpi-votes">—</div>
+        <div class="kpi-sub">Votes submitted</div>
+      </div>
+      <div class="widget">
+        <div class="widget-bar bar-green"></div>
+        <div class="widget-label">Departments</div>
+        <div class="kpi-value c-green" id="kpi-depts">—</div>
+        <div class="kpi-sub">Departments represented</div>
+        <div class="dept-pills" id="dept-pills"></div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: SENTIMENT CHANGE TIMELINE -->
+    <div class="dash-row">
+      <div class="widget">
+        <div class="widget-bar bar-green"></div>
+        <div class="widget-label">Section 3 · Sentiment Change Timeline</div>
+        <div class="widget-title">How Sentiment Shifted Over Time</div>
+        <div id="timeline-delta"></div>
+        <div id="timeline-list"><div class="empty-state">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: TOP FORECASTERS -->
+    <div class="dash-row">
+      <div class="widget">
+        <div class="widget-bar bar-gold"></div>
+        <div class="widget-label">Section 5 · Top Forecasters</div>
+        <div class="widget-title">Gold &amp; Master Forecasters</div>
+        <div class="forecaster-controls">
+          <span style="font-size:0.78rem;color:var(--text-muted);">Filter by dept:</span>
+          <select class="ctrl-select" id="forecaster-dept-filter">
+            <option value="all">All Departments</option>
+            <option value="Sales">Sales</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Product">Product</option>
+            <option value="HR">HR</option>
+          </select>
+        </div>
+        <div class="forecaster-list" id="forecaster-list">
+          <div class="empty-state">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dash-main -->
+
+  <div id="toast-container"></div>
+
+  <script>
+  // ═══════════════════════════════════════════════════════════════
+  //  DASHBOARD — PulseMarket
+  // ═══════════════════════════════════════════════════════════════
+
+  let allMarkets     = [];
+  let allPredictions = {}; // { marketId: [rows with name/dept] }
+  let selectedEvent  = 'all';
+  let activeDept     = 'all';
+  let forecasterDept = 'all';
+
+  // ── UTILS ─────────────────────────────────────────────────────
+
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function latestPerUser(preds) {
+    const map = {};
+    preds.forEach(p => {
+      if (!map[p.user_id] || new Date(p.timestamp) > new Date(map[p.user_id].timestamp))
+        map[p.user_id] = p;
+    });
+    return Object.values(map);
+  }
+
+  function filterByDept(preds) {
+    if (activeDept === 'all') return preds;
+    return preds.filter(p => p.department === activeDept);
+  }
+
+  function predsForSelectedEvent() {
+    if (selectedEvent === 'all') return Object.values(allPredictions).flat();
+    return allPredictions[parseInt(selectedEvent)] || [];
+  }
+
+  // ── FETCH ─────────────────────────────────────────────────────
+
+  async function fetchAll() {
+    const btn = document.getElementById('refresh-btn');
+    btn.classList.add('spinning');
+    try {
+      allMarkets = await fetch('/api/markets').then(r => r.json());
+
+      // Populate event selector
+      const sel = document.getElementById('event-selector');
+      sel.innerHTML = `<option value="all">All Events</option>` +
+        allMarkets.map(m => `<option value="${m.id}">${m.category} — ${m.question.slice(0,38)}…</option>`).join('');
+      sel.value = selectedEvent;
+
+      await Promise.all(allMarkets.map(async m => {
+        const preds = await fetch(`/api/markets/${m.id}/predictions`).then(r => r.json());
+        allPredictions[m.id] = preds;
+      }));
+
+      document.getElementById('last-updated').textContent =
+        `Last updated: ${new Date().toLocaleTimeString()}`;
+
+      renderAll();
+    } catch (e) {
+      document.getElementById('prob-content').innerHTML = `<div class="empty-state" style="color:var(--no);">Failed to load. Is the server running?</div>`;
+    } finally {
+      btn.classList.remove('spinning');
+    }
+  }
+
+  // ── RENDER ────────────────────────────────────────────────────
+
+  function renderAll() {
+    renderProbability();
+    renderDeptBreakdown();
+    renderParticipation();
+    renderTimeline();
+    renderForecasters();
+  }
+
+  // SECTION 1: Market Probability (donut)
+  function renderProbability() {
+    const el    = document.getElementById('prob-content');
+    const title = document.getElementById('prob-title');
+
+    const raw     = filterByDept(predsForSelectedEvent());
+    const preds   = latestPerUser(raw);
+    const total   = preds.length;
+    const yes     = preds.filter(p => p.vote === 'YES').length;
+    const no      = preds.filter(p => p.vote === 'NO').length;
+    const yesPct  = total > 0 ? Math.round((yes / total) * 100) : 0;
+    const noPct   = 100 - yesPct;
+
+    const marketName = selectedEvent === 'all'
+      ? 'All Events Combined'
+      : allMarkets.find(m => m.id === parseInt(selectedEvent))?.category || '';
+    title.textContent = `Market Probability — ${marketName}`;
+
+    if (total === 0) {
+      el.innerHTML = '<div class="empty-state">No votes yet</div>';
+      return;
+    }
+
+    const r = 58, cx = 72, cy = 72, sw = 18;
+    const circ    = 2 * Math.PI * r;
+    const yesDash = (yesPct / 100) * circ;
+    const noDash  = (noPct  / 100) * circ;
+
+    el.innerHTML = `
+      <div class="prob-wrap">
+        <svg class="donut-svg" width="144" height="144" viewBox="0 0 144 144">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="${sw}" />
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--no)" stroke-width="${sw}"
+            stroke-dasharray="${noDash} ${circ - noDash}"
+            stroke-dashoffset="${-yesDash}"
+            transform="rotate(-90 ${cx} ${cy})" />
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--yes)" stroke-width="${sw}"
+            stroke-dasharray="${yesDash} ${circ - yesDash}"
+            stroke-dashoffset="0"
+            transform="rotate(-90 ${cx} ${cy})" />
+          <text x="${cx}" y="${cy - 7}" text-anchor="middle"
+            font-family="Syne,sans-serif" font-weight="800" font-size="20" fill="var(--text)">${yesPct}%</text>
+          <text x="${cx}" y="${cy + 11}" text-anchor="middle"
+            font-family="DM Mono,monospace" font-size="9" fill="var(--text-muted)" letter-spacing="1">YES PROB</text>
+        </svg>
+        <div class="prob-legend">
+          <div class="prob-item">
+            <div class="prob-dot" style="background:var(--yes)"></div>
+            <div class="prob-name">YES</div>
+            <div class="prob-pct" style="color:var(--yes)">${yesPct}%</div>
+          </div>
+          <div class="prob-item">
+            <div class="prob-dot" style="background:var(--no)"></div>
+            <div class="prob-name">NO</div>
+            <div class="prob-pct" style="color:var(--no)">${noPct}%</div>
+          </div>
+          <hr class="prob-divider" />
+          <div class="prob-total">${yes} YES · ${no} NO · ${total} total</div>
+        </div>
+      </div>`;
+  }
+
+  // SECTION 2: Dept Breakdown
+  function renderDeptBreakdown() {
+    const el    = document.getElementById('dept-breakdown');
+    const DEPTS = ['Sales','Engineering','Product','HR'];
+    const COLORS = { Sales:'#e8ff47', Engineering:'#47c4ff', Product:'#ff6b47', HR:'#ff47a8' };
+
+    const preds  = latestPerUser(filterByDept(predsForSelectedEvent()));
+    const counts = {};
+    DEPTS.forEach(d => { counts[d] = 0; });
+    preds.forEach(p => { if (p.department && counts[p.department] !== undefined) counts[p.department]++; });
+
+    const max = Math.max(...Object.values(counts), 1);
+    el.innerHTML = DEPTS.map(dept => {
+      const cnt = counts[dept];
+      const pct = Math.round((cnt / max) * 100);
+      return `
+        <div class="hbar-row">
+          <div class="hbar-meta">
+            <span class="hbar-name">${dept}</span>
+            <span class="hbar-count">${cnt} vote${cnt !== 1 ? 's' : ''}</span>
+          </div>
+          <div class="hbar-track">
+            <div class="hbar-fill" style="width:${pct}%;background:${COLORS[dept]}"></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // SECTION 4: Participation
+  function renderParticipation() {
+    const raw    = filterByDept(predsForSelectedEvent());
+    const latest = latestPerUser(raw);
+
+    const users  = new Set(latest.map(p => p.user_id));
+    const depts  = new Set(latest.map(p => p.department).filter(Boolean));
+
+    document.getElementById('kpi-users').textContent = users.size;
+    document.getElementById('kpi-votes').textContent = raw.length;
+    document.getElementById('kpi-depts').textContent = depts.size;
+
+    const deptCounts = {};
+    latest.forEach(p => { if (p.department) deptCounts[p.department] = (deptCounts[p.department] || 0) + 1; });
+
+    document.getElementById('dept-pills').innerHTML =
+      Object.entries(deptCounts).sort((a,b) => b[1]-a[1]).map(([dept, cnt]) =>
+        `<div class="dept-pill">${dept}<span class="dept-pill-n">${cnt}</span></div>`
+      ).join('') || '<span style="color:var(--text-dim);font-size:0.75rem;">No data</span>';
+  }
+
+  // SECTION 3: Sentiment Timeline
+  function renderTimeline() {
+    const listEl  = document.getElementById('timeline-list');
+    const deltaEl = document.getElementById('timeline-delta');
+
+    const allPreds = filterByDept(predsForSelectedEvent());
+    if (allPreds.length === 0) {
+      listEl.innerHTML  = '<div class="empty-state">No prediction data available</div>';
+      deltaEl.innerHTML = '';
+      return;
+    }
+
+    const sorted = [...allPreds].sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
+    const step   = Math.max(1, Math.floor(sorted.length / 10));
+    const snapshots = [];
+
+    const targetMarkets = selectedEvent === 'all' ? allMarkets : allMarkets.filter(m => m.id === parseInt(selectedEvent));
+
+    for (let i = step - 1; i < sorted.length; i += step) {
+      const slice = sorted.slice(0, i + 1);
+      targetMarkets.forEach(m => {
+        const mp     = slice.filter(p => p.market_id === m.id);
+        const latest = latestPerUser(mp);
+        const total  = latest.length;
+        const yes    = latest.filter(v => v.vote === 'YES').length;
+        snapshots.push({
+          timestamp: sorted[i].timestamp,
+          market: m.category,
+          yesPct: total > 0 ? Math.round((yes / total) * 100) : 0,
+          total
+        });
+      });
+      if (snapshots.length >= 30) break;
+    }
+
+    // Deduplicate
+    const seen = new Set();
+    const deduped = [];
+    [...snapshots].reverse().forEach(s => {
+      const key = `${s.market}-${s.yesPct}-${fmtTime(s.timestamp).slice(0,5)}`;
+      if (!seen.has(key)) { seen.add(key); deduped.push(s); }
+    });
+    const rows = deduped.slice(0, 10);
+
+    // Delta badge
+    const firstMarket = targetMarkets[0]?.category;
+    const mRows = rows.filter(r => r.market === firstMarket);
+    if (mRows.length >= 2) {
+      const diff      = mRows[0].yesPct - mRows[1].yesPct;
+      const timeDiff  = Math.round(Math.abs(new Date(mRows[0].timestamp) - new Date(mRows[1].timestamp)) / 1000);
+      const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+      const arrow     = diff > 0 ? '↑' : diff < 0 ? '↓' : '→';
+      const timeLabel = timeDiff < 60 ? `${timeDiff} seconds` : `${Math.round(timeDiff/60)} minutes`;
+      const absDiff   = Math.abs(diff);
+      const msg       = direction === 'flat'
+        ? `→ YES sentiment unchanged`
+        : `${arrow} YES sentiment ${diff > 0 ? 'increased' : 'decreased'} by ${absDiff}% in the last ${timeLabel}`;
+      deltaEl.innerHTML = `<div class="timeline-delta td-${direction}">${msg}</div>`;
+    } else {
+      deltaEl.innerHTML = `<div class="timeline-delta td-flat">→ Tracking sentiment over time</div>`;
+    }
+
+    listEl.innerHTML = rows.length === 0
+      ? '<div class="empty-state">Not enough data for timeline</div>'
+      : rows.map(r => `
+          <div class="tl-item">
+            <div class="tl-time">${fmtTime(r.timestamp)}</div>
+            <div class="tl-market">${r.market} · ${r.total} vote${r.total !== 1 ? 's' : ''}</div>
+            <div class="tl-bar-wrap">
+              <div class="tl-pct">${r.yesPct}%</div>
+              <div class="tl-mini-track"><div class="tl-mini-fill" style="width:${r.yesPct}%"></div></div>
+            </div>
+          </div>`).join('');
+  }
+
+  // SECTION 5: Top Forecasters
+  async function renderForecasters() {
+    const el = document.getElementById('forecaster-list');
+    el.innerHTML = '<div class="empty-state">Loading…</div>';
+    try {
+      const dept   = forecasterDept === 'all' ? '' : `?department=${forecasterDept}`;
+      const users  = await fetch(`/api/forecasters${dept}`).then(r => r.json());
+
+      if (users.length === 0) {
+        el.innerHTML = `<div class="empty-state">No Gold or Master Forecasters yet.<br>Achieve 5+ correct predictions to appear here.</div>`;
+        return;
+      }
+
+      el.innerHTML = users.map((u, i) => {
+        const isMaster = u.current_streak >= 10 || u.correct_predictions >= 10;
+        const isGold   = !isMaster && (u.current_streak >= 5 || u.correct_predictions >= 5);
+        const cls      = isMaster ? 'master' : 'gold';
+        const badgeLabel = isMaster ? '🏆 Master Forecaster' : '🥇 Gold Forecaster';
+        const initial  = u.name.charAt(0).toUpperCase();
+
+        return `
+          <div class="forecaster-row">
+            <div class="forecaster-rank">${i + 1}</div>
+            <div class="forecaster-avatar avatar-${cls}">${initial}</div>
+            <div class="forecaster-info">
+              <div class="forecaster-name">${u.name}</div>
+              <div class="forecaster-dept">${u.department} · ${u.user_id}</div>
+            </div>
+            <div class="forecaster-badge">
+              <span class="badge-pill ${cls}">${badgeLabel}</span>
+              <span class="streak-count">${u.correct_predictions} correct · ${u.current_streak} streak</span>
+            </div>
+          </div>`;
+      }).join('');
+    } catch (e) {
+      el.innerHTML = `<div class="empty-state" style="color:var(--no);">Failed to load forecasters</div>`;
+    }
+  }
+
+  // ── CONTROLS ──────────────────────────────────────────────────
+
+  document.getElementById('event-selector').addEventListener('change', function() {
+    selectedEvent = this.value;
+    renderAll();
+  });
+
+  document.getElementById('dept-filter').addEventListener('change', function() {
+    activeDept = this.value;
+    renderAll();
+  });
+
+  document.getElementById('forecaster-dept-filter').addEventListener('change', function() {
+    forecasterDept = this.value;
+    renderForecasters();
+  });
+
+  document.getElementById('refresh-btn').addEventListener('click', fetchAll);
+
+  // Auto-refresh every 30s
+  setInterval(fetchAll, 30000);
+
+  fetchAll();
+  </script>
+</body>
+</html>

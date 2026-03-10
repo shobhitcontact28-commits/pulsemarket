@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseMarket</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-dot"></div>
+        PULSEMARKET
+      </div>
+      <div class="header-right">
+        <a href="/dashboard" class="insights-btn">
+          <span class="insights-icon">◈</span> Insights
+        </a>
+        <div class="user-badge" id="header-uid" style="visibility:hidden;">
+          <span>ID</span> —
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 — LANDING
+  ══════════════════════════════════════ -->
+  <div id="screen-landing" class="screen active">
+    <div class="landing-wrap">
+      <div class="landing-eyebrow">
+        <div class="live-pill"><div class="live-dot"></div> Live Markets</div>
+      </div>
+      <h1 class="landing-title">Pulse<em>Market</em></h1>
+      <p class="landing-tagline">Capture the organization's pulse through collective forecasting.</p>
+      <p class="landing-sub">Q3 2025 · Internal Prediction Market</p>
+
+      <div class="landing-actions">
+        <button class="landing-btn primary" id="btn-new-user">
+          <span class="btn-icon">✦</span>
+          New User
+          <span class="btn-arrow">→</span>
+        </button>
+        <button class="landing-btn secondary" id="btn-change-opinion">
+          <span class="btn-icon">↺</span>
+          Change Opinion
+        </button>
+        <a href="/dashboard" class="landing-btn insights-landing-btn">
+          <span class="btn-icon">◈</span>
+          Insights
+        </a>
+      </div>
+
+      <p class="landing-hint">Already have a User ID? Click <strong>Change Opinion</strong></p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 — REGISTER
+  ══════════════════════════════════════ -->
+  <div id="screen-register" class="screen">
+    <div class="flow-wrap">
+      <button class="back-btn" data-target="landing">← Back</button>
+
+      <div class="section-label">Step 1 of 2</div>
+      <h2 class="flow-title">Create your<br><em>profile</em></h2>
+
+      <!-- UID display with Copy button -->
+      <div class="uid-copy-row">
+        <div class="uid-reveal" id="register-uid-display">UF-00000</div>
+        <button class="uid-copy-btn" id="uid-copy-btn" title="Copy ID to clipboard">Copy</button>
+      </div>
+      <p class="uid-save-hint" id="uid-copy-confirm">📋 Save this ID — you'll need it to edit predictions later.</p>
+
+      <div class="form-group">
+        <label for="input-name">Your Name</label>
+        <input type="text" id="input-name" placeholder="e.g. Alex Rivera" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="input-dept">Department</label>
+        <select id="input-dept">
+          <option value="">Select department…</option>
+          <option value="Sales">Sales</option>
+          <option value="HR">HR</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Product">Product</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" id="register-submit-btn">Continue to Predictions →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 — CHANGE OPINION
+  ══════════════════════════════════════ -->
+  <div id="screen-change" class="screen">
+    <div class="flow-wrap">
+      <button class="back-btn" data-target="landing">← Back</button>
+
+      <div class="section-label">Change Opinion</div>
+      <h2 class="flow-title">Enter your<br><em>User ID</em></h2>
+
+      <div class="form-group" style="margin-top:1.5rem;">
+        <label for="change-uid-input">User ID</label>
+        <input type="text" id="change-uid-input"
+          placeholder="e.g. UF-48392"
+          style="font-family:'DM Mono',monospace;font-size:1.1rem;letter-spacing:0.06em;"
+          autocomplete="off" />
+      </div>
+
+      <div id="change-user-info" class="user-info-box" style="display:none;"></div>
+      <div id="change-error" class="error-box" style="display:none;">User ID not found. Please check and try again.</div>
+
+      <button class="btn btn-primary" id="change-load-btn">Load My Predictions →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 4 — VOTING
+  ══════════════════════════════════════ -->
+  <div id="screen-vote" class="screen">
+    <main>
+      <div class="vote-hero">
+        <div class="vote-hero-top">
+          <div>
+            <div class="section-label" id="vote-screen-label">Q3 2025 Predictions</div>
+            <h1 class="section-title">What do you <em>think</em><br>will happen?</h1>
+          </div>
+          <div class="voting-as-chip" id="voting-as-chip"></div>
+        </div>
+
+        <!-- Forecaster badges — always shown on vote screen -->
+        <div class="participation-callout">
+          <div class="badge-row">
+            <div class="earn-badge gold">
+              <span class="badge-icon">🥇</span>
+              <div>
+                <div class="badge-name">Gold Forecaster</div>
+                <div class="badge-req">5 correct predictions</div>
+              </div>
+            </div>
+            <div class="earn-badge master">
+              <span class="badge-icon">🏆</span>
+              <div>
+                <div class="badge-name">Master Forecaster</div>
+                <div class="badge-req">10 correct predictions</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="markets-container">
+        <div class="loading-state"><div class="spinner"></div><br>Loading markets…</div>
+      </div>
+
+      <!-- GLOBAL SUBMIT -->
+      <div class="global-submit-zone" id="global-submit-zone" style="display:none;">
+        <div class="submit-summary" id="submit-summary"></div>
+        <button class="global-submit-btn" id="global-submit-btn">
+          Submit Predictions
+          <span class="submit-count-badge" id="submit-count-badge">0</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 5 — SUCCESS
+  ══════════════════════════════════════ -->
+  <div id="screen-success" class="screen">
+    <div class="success-wrap">
+      <div class="success-icon">✓</div>
+      <h2 class="success-title">Predictions submitted<br>successfully.</h2>
+      <p class="success-sub" id="success-sub">Your votes have been recorded.</p>
+      <div id="streak-reveal" style="display:none;" class="streak-reveal-box"></div>
+      <div class="success-returning">Returning to home screen…</div>
+      <div class="success-progress"><div class="success-bar" id="success-bar"></div></div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="script.js"></script>
+</body>
+</html>
